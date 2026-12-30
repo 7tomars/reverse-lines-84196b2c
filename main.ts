@@ -44,8 +44,14 @@ function reverseLines(data) {
   let writeAt = 0;
   let end = endsWithLf ? data.length - 1 : data.length;
   for (;;) {
-    // end === 0 is the empty first line; lastIndexOf with a negative
-    // offset would search from the file's end instead, so stop here.
+    // end === 0 is the empty first line: the file is a single LF, or
+    // its first line is empty and every later line is already copied.
+    // lastIndexOf with a negative offset would search from the file's
+    // end instead of finding nothing, so the guard keeps lfBefore at
+    // -1 here; the loop then writes this line's LF and breaks. That
+    // final LF is also what fills the last unwritten byte of `out`,
+    // which is why allocUnsafe above can never leak uninitialised
+    // bytes: every line writes its bytes plus exactly one LF.
     const lfBefore = end === 0 ? -1 : data.lastIndexOf(LF, end - 1);
     const start = lfBefore + 1;
     if (start < end) {
